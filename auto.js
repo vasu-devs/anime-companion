@@ -5,7 +5,9 @@
 import { mount } from './src/index.js';
 import bleach from './packs/bleach/index.js';
 
-const tag = [...document.querySelectorAll('script[src*="auto.js"]')].find(s => s.src.startsWith(new URL('./', import.meta.url).href));
+// Find our own tag, even when a CDN redirected the URL (e.g. to a pinned version).
+const tags = [...document.querySelectorAll('script[src]')].filter(s => /auto\.js(\?|#|$)/.test(s.src));
+const tag = tags.find(s => s.src === import.meta.url) || tags.find(s => s.src.includes('anime-companion')) || (tags.length === 1 ? tags[0] : null);
 const flag = name => tag?.dataset[name];
 const start = () => {
   window.animeCompanion = mount({

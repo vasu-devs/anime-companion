@@ -32,7 +32,7 @@
     "easter-egg"
   ],
   "license": "MIT",
-  "author": "Vasudev Siddh",
+  "author": "Vasudev Siddh (https://www.siddhvasudev.com)",
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e.mjs",
@@ -40,5 +40,13 @@
   },
   "devDependencies": {
     "playwright-core": "^1.63.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vasu-devs/anime-companion.git"
+  },
+  "homepage": "https://vasu-devs.github.io/anime-companion/demo/",
+  "bugs": {
+    "url": "https://github.com/vasu-devs/anime-companion/issues"
   }
 }
