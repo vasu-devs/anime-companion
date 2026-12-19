@@ -275,4 +275,7 @@ const characters = {
   }
 };
 
-export default { name: 'bleach', base: new URL('./sprites/', import.meta.url).href, characters };
+// Plain string work, not new URL('./sprites/', import.meta.url): webpack
+// tries to bundle that folder as an asset and fails the build. Bundled apps pass assetBase.
+const here = import.meta.url;
+export default { name: 'bleach', base: here.slice(0, here.lastIndexOf('/') + 1) + 'sprites/', characters };

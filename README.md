@@ -51,7 +51,7 @@ const companion = mount({ characters: bleach });
 companion.destroy();
 ```
 
-With Vite (checked with a production build) and other bundlers, copy `node_modules/anime-companion/packs/bleach/sprites/` into your public folder and say where it lives:
+With a bundler (Vite and webpack checked with production builds, webpack with React 19 StrictMode), copy `node_modules/anime-companion/packs/bleach/sprites/` into your public folder and say where it lives:
 
 ```js
 mount({ characters: bleach, assetBase: '/companion-sprites/' });
