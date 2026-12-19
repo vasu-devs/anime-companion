@@ -47,7 +47,7 @@ export const css = `
 @keyframes ac-gate-presence{0%{opacity:0;scale:.92}10%,90%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 @keyframes ac-gate-light{0%,10%,96%,100%{opacity:0}32%,73%{opacity:1}}
 @keyframes ac-rift{0%,100%{opacity:0;scale:1 .02}20%,78%{opacity:1;scale:1 1}}
-@keyframes ac-star{0%{opacity:0;scale:.12 1}30%{opacity:1;scale:1 1}70%{opacity:1}100%{opacity:0;scale:.08 1}}
+@keyframes ac-star{0%{opacity:0;transform:scaleX(.12)}30%{opacity:1;transform:scaleX(1)}70%{opacity:1}100%{opacity:0;transform:scaleX(.08)}}
 @keyframes ac-step{0%,20%{translate:0 -5px;filter:drop-shadow(0 0 3px #fff)}50%,100%{translate:0 0;filter:drop-shadow(0 1px 1px #0005)}}
 
 /* Picker: a chip that opens a character card */

@@ -25,9 +25,10 @@ function serve(dir) {
 }
 
 const pkg = await serve(root);
-const portfolioDir = '/home/node/resumes/Portfolio-cool/portfolio-cool/public';
-const ref = existsSync(portfolioDir) ? await serve(portfolioDir) : null;
-const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+// Set PORTFOLIO_PUBLIC_DIR to the portfolio's public folder to compare with the original.
+const portfolioDir = process.env.PORTFOLIO_PUBLIC_DIR;
+const ref = portfolioDir && existsSync(portfolioDir) ? await serve(portfolioDir) : null;
+const browser = await chromium.launch({ headless: true });
 const results = [];
 const check = async (name, fn) => {
   try { await fn(); results.push(['PASS', name]); console.log('PASS', name); }
@@ -82,6 +83,32 @@ await check('gate and sprite styles match the portfolio original', async () => {
   for (const part of ['gate', 'door']) for (const [k, v] of Object.entries(theirs[part])) {
     if (k === 'animationName') continue; // renamed with the ac- prefix
     assert.equal(mine[part][k], v, `${part}.${k}: package ${mine[part][k]} vs portfolio ${v}`);
+  }
+});
+
+const frozen = () => {
+  const el = document.querySelector('.ac-entrance, .bleach-entrance');
+  if (!el) return null;
+  for (const a of el.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 800; }
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  return { w: Math.round(r.width), h: Math.round(r.height), clip: cs.clipPath, bg: cs.backgroundImage === 'none' ? cs.backgroundColor : cs.backgroundImage };
+};
+await check('all three entrances match the portfolio original in size and shape', async () => {
+  if (!ref) throw new Error('set PORTFOLIO_PUBLIC_DIR to compare');
+  for (const [id, kind] of [['ichigo', 'gate'], ['grimmjow', 'rift'], ['uryu', 'star']]) {
+    const a = await desk.newPage();
+    await a.addInitScript(id => localStorage.setItem('anime-companion:character', id), id);
+    await a.goto(pkg.url + '/demo/');
+    await a.waitForSelector(`.ac-entrance.${kind}`, { state: 'attached', timeout: 6000 });
+    const mine = await a.evaluate(frozen);
+    await a.close();
+    const b = await desk.newPage();
+    await b.addInitScript(id => localStorage.setItem('vasu-bleach-character', id), id);
+    await b.goto(ref.url + '/test/index.html');
+    await b.waitForSelector('.bleach-entrance', { state: 'attached', timeout: 8000 });
+    const theirs = await b.evaluate(frozen);
+    await b.close();
+    assert.deepEqual(mine, theirs, `${kind}: package ${JSON.stringify(mine)} vs portfolio ${JSON.stringify(theirs)}`);
   }
 });
 
@@ -147,6 +174,9 @@ await check('every character loads, enters through its own gate and attacks', as
     await tab.waitForSelector(`.ac-effect[data-effect="${id}"]`, { timeout: 2000 });
     await sleep(60);
   }
+  const log = await tab.evaluate(() => window.__animeCompanionSoundLog);
+  assert.ok(log.filter(n => n === 'arrive').length >= 15, 'arrive sound on each switch: ' + log.filter(n => n === 'arrive').length);
+  assert.ok(log.filter(n => n === 'slash').length >= 16, 'slash sound per attack');
 });
 
 await check('the chosen character survives a reload', async () => {
@@ -202,22 +232,42 @@ await check('destroy() leaves nothing behind', async () => {
   assert.deepEqual(left, { nodes: 0, style: false });
 });
 
+await check('mounts with a root-relative assetBase', async () => {
+  const ok = await tab.evaluate(async () => {
+    const { mount } = await import('/src/index.js');
+    const pack = (await import('/packs/bleach/index.js')).default;
+    window.animeCompanion = mount({ characters: { characters: pack.characters }, assetBase: '/packs/bleach/sprites/' });
+    for (let i = 0; i < 50 && !document.querySelector('.ac-companion.is-visible'); i++) await new Promise(r => setTimeout(r, 100));
+    return !!document.querySelector('.ac-companion.is-visible');
+  });
+  assert.ok(ok, 'visible');
+  await sleep(1800);
+  await tab.mouse.click(900, 400);
+  await tab.waitForSelector('.ac-effect', { timeout: 3000 });
+  await tab.evaluate(() => window.animeCompanion.destroy());
+});
+
 await check('no 404s, page errors or console errors on the demo', async () => {
   assert.deepEqual(problems, []);
 });
 await tab.close();
 
 // ---------- one script tag ----------
-await check('auto.js mounts from a single script tag with data-character', async () => {
-  const { tab: t, problems: p } = await openDemo(desk, '/test/auto.html');
+await check('auto.js mounts from a single script tag; data-character is the first-visit default', async () => {
+  const fresh = await browser.newContext({ viewport: { width: 2024, height: 1128 } });
+  const { tab: t, problems: p } = await openDemo(fresh, '/test/auto.html');
   await t.waitForSelector('.ac-companion.is-visible', { state: 'attached', timeout: 5000 });
   await t.waitForFunction(() => window.animeCompanion?.character === 'rukia');
   await t.mouse.click(900, 500);
   await t.waitForSelector('.ac-effect[data-effect=rukia]', { timeout: 3000 });
   await sleep(150);
   await t.screenshot({ path: `${out}/10-auto.png` });
+  await t.evaluate(() => window.animeCompanion.setCharacter('renji'));
+  await t.waitForFunction(() => window.animeCompanion.character === 'renji');
+  await t.reload();
+  await t.waitForFunction(() => window.animeCompanion?.character === 'renji', null, { timeout: 5000 });
   assert.deepEqual(p, []);
-  await t.close();
+  await fresh.close();
 });
 await desk.close();
 

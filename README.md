@@ -4,6 +4,8 @@ A tiny anime character for your website. It walks in through a gate, follows you
 
 One line. No framework, no build step, no audio files.
 
+> Status: built and tested locally, not yet published to npm. Until it is, the CDN line below loads nothing; serve this folder yourself and point `src` at its `auto.js`.
+
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/anime-companion/auto.js"></script>
 ```
@@ -65,7 +67,7 @@ useEffect(() => mount({ characters: bleach }).destroy, []);
 |---|---|---|
 | `characters` | required | A character pack, e.g. `bleach`. |
 | `assetBase` | the pack's folder | URL of the folder holding the sprite files. |
-| `character` | last choice, else the first | Starting character id. |
+| `character` | the first | First-visit character. A visitor's own pick is remembered and wins. |
 | `sound` | `true` | Sound effects. |
 | `attacks` | `true` | Attack on page clicks. |
 | `follow` | `true` | Follow the mouse. |

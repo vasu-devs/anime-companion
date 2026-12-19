@@ -32,7 +32,7 @@ function removeStyles() {
  * @param {object} options
  * @param {{base?: string, characters: Record<string, object>}} options.characters  A character pack.
  * @param {string}  [options.assetBase]  Where the pack's sprite files are served (ends with "/"). Defaults to pack.base.
- * @param {string}  [options.character]  Starting character id. Defaults to the saved choice, then the first.
+ * @param {string}  [options.character]  First-visit character id. A visitor's saved choice wins over it.
  * @param {boolean} [options.sound=true]   Synthesised sounds for entrance, attacks and the picker.
  * @param {boolean} [options.attacks=true] Attack wherever the page is clicked.
  * @param {boolean} [options.follow=true]  Follow the mouse pointer.
@@ -51,8 +51,10 @@ export function mount(options = {}) {
   const roster = pack.characters;
   const characterIds = Object.keys(roster);
   if (!characterIds.length) throw new Error('anime-companion: pass a character pack, e.g. mount({ characters: bleach })');
-  const base = options.assetBase || pack.base || new URL('./', location.href).href;
-  const url = file => new URL(file, base.endsWith('/') ? base : base + '/').href;
+  // Resolve once against the page, so '/sprites/' or 'sprites/' work as well as full URLs.
+  let base = new URL(options.assetBase || pack.base || './', document.baseURI).href;
+  if (!base.endsWith('/')) base += '/';
+  const url = file => new URL(file, base).href;
 
   const prefix = options.storageKey === false ? null : (options.storageKey || 'anime-companion');
   const read = (key, fallback) => { if (!prefix) return fallback; try { return localStorage.getItem(`${prefix}:${key}`) ?? fallback; } catch { return fallback; } };
@@ -195,7 +197,8 @@ export function mount(options = {}) {
 
   // ---------- state ----------
   const saved = read('character', null);
-  let character = Object.hasOwn(roster, options.character || '') ? options.character : Object.hasOwn(roster, saved || '') ? saved : characterIds[0];
+  // The visitor's own pick wins; options.character is only the first-visit default.
+  let character = Object.hasOwn(roster, saved || '') ? saved : Object.hasOwn(roster, options.character || '') ? options.character : characterIds[0];
   let pendingCharacter = character, characterRequest = 0, ready = false;
   let enabled = read('follow', options.follow === false ? 'off' : 'on') !== 'off';
   let pageAttacks = read('attacks', options.attacks === false ? 'off' : 'on') !== 'off';

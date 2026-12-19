@@ -58,9 +58,11 @@ test('the Bleach pack is complete: 16 characters, every sprite on disk', () => {
   }
 });
 
-test('the pack matches the portfolio roster it was generated from', { skip: !existsSync('/home/node/resumes/Portfolio-cool/portfolio-cool/public/test/bleach-roster.js') }, async () => {
-  const { roster } = await import('/home/node/resumes/Portfolio-cool/portfolio-cool/public/test/bleach-roster.js');
-  const { effectSpecs } = await import('/home/node/resumes/Portfolio-cool/portfolio-cool/public/test/bleach-effects.js');
+// Set PORTFOLIO_TEST_DIR to the portfolio's public/test folder to compare against the original.
+const original = process.env.PORTFOLIO_TEST_DIR;
+test('the pack matches the portfolio roster it was generated from', { skip: !original || !existsSync(`${original}/bleach-roster.js`) }, async () => {
+  const { roster } = await import(`${original}/bleach-roster.js`);
+  const { effectSpecs } = await import(`${original}/bleach-effects.js`);
   for (const [id, r] of Object.entries(roster)) {
     const c = bleach.characters[id];
     assert.equal(c.name, r.name); assert.equal(c.greeting, r.greeting); assert.equal(c.heightCm, r.heightCm);
