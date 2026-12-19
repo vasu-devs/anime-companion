@@ -8,8 +8,6 @@ One line. No framework, no build step, no audio files.
 
 **[Try the live demo →](https://vasu-devs.github.io/anime-companion/demo/)**
 
-> Status: built and tested locally, not yet published to npm. Until it is, the CDN line below loads nothing; serve this folder yourself and point `src` at its `auto.js`.
-
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/anime-companion/auto.js"></script>
 ```
@@ -153,7 +151,8 @@ npm test                       # unit tests: attack queue, pack completeness, st
 npm run e2e                    # real Chromium: entrance, chase, greet, attack, park, sleep,
                                # all 16 characters, reload, dialog, picker, destroy, auto.js,
                                # a page with hostile global CSS, phone tap, reduced motion
-E2E_BROWSER=firefox npm run e2e   # the same checks in Firefox
+E2E_BROWSER=firefox npm run e2e   # the same checks in Firefox (webkit runs in the
+                               # mcr.microsoft.com/playwright Docker image)
 npm run demo                   # then open http://localhost:4177/demo/
 node test/record-demo.mjs out  # re-record the README clip (crop 480x270+40+100, 1.5x)
 ```

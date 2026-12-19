@@ -49,7 +49,12 @@ async function openDemo(context, page = '/demo/') {
   tab.on('pageerror', e => problems.push('pageerror: ' + e.message));
   tab.on('console', m => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
   tab.on('response', r => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
-  await tab.addInitScript(() => { window.__animeCompanionSoundLog = []; });
+  await tab.addInitScript(() => {
+    window.__animeCompanionSoundLog = [];
+    window.__entrances = [];
+    new MutationObserver(records => { for (const r of records) for (const n of r.addedNodes) if (n.classList?.contains('ac-entrance')) window.__entrances.push({ kind: n.className.replace('ac-entrance', '').trim(), character: window.animeCompanion?.character }); })
+      .observe(document, { childList: true, subtree: true });
+  });
   await tab.goto(pkg.url + page);
   return { tab, problems };
 }
@@ -59,30 +64,32 @@ const state = tab => tab.evaluate(() => { const h = document.querySelector('.ac-
 const desk = await browser.newContext({ viewport: { width: 2024, height: 1128 } });
 const { tab, problems } = await openDemo(desk);
 
+let mine, theirs, mineEarly;
+const readGate = () => {
+  const pick = (el, keys) => el ? Object.fromEntries(keys.map(k => [k, getComputedStyle(el)[k]])) : null;
+  const gate = document.querySelector('.ac-entrance.gate, .bleach-entrance.senkaimon');
+  const door = gate?.querySelector('.ac-gate-left, .gate-left');
+  return {
+    gate: pick(gate, ['width', 'height', 'left', 'top', 'borderTopWidth', 'borderLeftColor', 'backgroundColor', 'boxShadow', 'transform', 'animationName', 'animationDuration']),
+    door: pick(door, ['width', 'borderLeftColor', 'backgroundImage', 'animationDuration', 'animationTimingFunction', 'animationFillMode']),
+  };
+};
 await check('entrance gate plays on load', async () => {
   await tab.waitForSelector('.ac-companion.is-visible .ac-entrance.gate', { timeout: 5000 });
+  mineEarly = await tab.evaluate(readGate);
   await sleep(650);
   await tab.screenshot({ path: `${out}/01-entrance.png`, clip: { x: 0, y: 40, width: 300, height: 240 } });
 });
 
-let mine, theirs;
+
 await check('gate and sprite styles match the portfolio original', async () => {
-  const read = () => {
-    const pick = (el, keys) => el ? Object.fromEntries(keys.map(k => [k, getComputedStyle(el)[k]])) : null;
-    const gate = document.querySelector('.ac-entrance.gate, .bleach-entrance.senkaimon');
-    const door = gate?.querySelector('.ac-gate-left, .gate-left');
-    return {
-      gate: pick(gate, ['width', 'height', 'left', 'top', 'borderTopWidth', 'borderLeftColor', 'backgroundColor', 'boxShadow', 'transform', 'animationName', 'animationDuration']),
-      door: pick(door, ['width', 'borderLeftColor', 'backgroundImage', 'animationDuration', 'animationTimingFunction', 'animationFillMode']),
-    };
-  };
-  mine = await tab.evaluate(read);
+  mine = mineEarly;
   assert.ok(mine.gate, 'gate on demo');
   if (!ref) return;
   const rt = await desk.newPage();
   await rt.goto(ref.url + '/test/index.html');
   await rt.waitForSelector('.bleach-entrance.senkaimon', { timeout: 8000 });
-  theirs = await rt.evaluate(read);
+  theirs = await rt.evaluate(readGate);
   await sleep(650);
   const box = await rt.evaluate(() => { const r = document.querySelector('.soul-cursor').getBoundingClientRect(); return { x: r.x, y: r.y }; });
   await rt.screenshot({ path: `${out}/01-entrance-portfolio.png`, clip: { x: Math.max(0, box.x - 150), y: Math.max(0, box.y - 120), width: 300, height: 240 } });
@@ -174,7 +181,8 @@ await check('every character loads, enters through its own gate and attacks', as
     await tab.evaluate(id => window.animeCompanion.setCharacter(id), id);
     await tab.waitForFunction(id => window.animeCompanion.character === id, id, { timeout: 6000 });
     const s = await state(tab);
-    assert.ok(s.gate?.includes(pack[id].entrance), `${id} entrance ${pack[id].entrance}, got ${s.gate}`);
+    const seen = await tab.evaluate(id => window.__entrances.filter(e => e.character === id).map(e => e.kind), id);
+    assert.ok(seen.includes(pack[id].entrance), `${id} entrance ${pack[id].entrance}, got ${JSON.stringify(seen)}`);
     if (['grimmjow', 'uryu'].includes(id)) { await sleep(500); await tab.screenshot({ path: `${out}/06-entrance-${pack[id].entrance}.png`, clip: { x: Math.max(0, s.x - 150), y: s.y - 120, width: 300, height: 220 } }); }
     await tab.mouse.click(1000, 200 + (i % 4) * 120);
     await tab.waitForSelector(`.ac-effect[data-effect="${id}"]`, { timeout: 2000 });
