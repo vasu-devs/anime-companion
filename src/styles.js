@@ -6,6 +6,10 @@ export const css = `
 .ac-root{--ac-ink:#16181d;--ac-muted:#6b7079;--ac-line:#16181d1f;--ac-page:#fffffff2;--ac-card:#ffffff;--ac-accent:#2d4bff;--ac-wash:#2d4bff14;--ac-z:2147483000}
 @media (prefers-color-scheme:dark){.ac-root{--ac-ink:#eef0f3;--ac-muted:#9aa0aa;--ac-line:#ffffff24;--ac-page:#17181cf2;--ac-card:#1b1c20;--ac-accent:#8fa2ff;--ac-wash:#8fa2ff1f}}
 
+/* Defensive reset: host pages' global rules (resets, frameworks) must not reshape the companion. */
+.ac-root,.ac-root *,.ac-root *::before,.ac-root *::after{box-sizing:border-box!important}
+.ac-root *{margin:0;padding:0;letter-spacing:normal;text-transform:none;font-style:normal}
+
 /* The companion and its attack layer */
 .ac-companion,.ac-field{position:fixed;top:0;left:0;pointer-events:none!important;z-index:var(--ac-z);user-select:none;-webkit-user-select:none}
 .ac-companion{width:0;height:0;opacity:0;--facing:1}
@@ -53,7 +57,7 @@ export const css = `
 /* Picker: a chip that opens a character card */
 .ac-menu{position:fixed;top:16px;right:16px;z-index:calc(var(--ac-z) - 2);font-family:inherit;font-size:12px;line-height:1.4;color:var(--ac-ink)}
 .ac-menu.is-inline{position:relative;top:auto;right:auto}
-.ac-menu>summary{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--ac-line);border-radius:999px;background:var(--ac-page);cursor:pointer;list-style:none;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ac-menu>summary{display:flex;align-items:center;gap:6px;min-height:40px;font-size:12px;line-height:1.4;padding:0 12px 0 6px;border:1px solid var(--ac-line);border-radius:999px;background:var(--ac-page);cursor:pointer;list-style:none;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .ac-menu>summary::-webkit-details-marker{display:none}
 .ac-menu>summary:hover,.ac-menu[open]>summary{border-color:var(--ac-accent)}
 .ac-chip{display:block;width:32px;height:32px;flex:0 0 32px;background:transparent 0 0/300% 300% no-repeat}

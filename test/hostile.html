@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>hostile CSS check</title>
+<style>
+  /* The sort of global rules real sites ship: resets, frameworks, heavy-handed theming. */
+  *,*::before,*::after{box-sizing:content-box!important;margin:4px;padding:3px}
+  html{font-size:22px} body{font-family:Georgia,serif;line-height:2.4;background:#222;color:#eee}
+  div,span{position:relative} span{display:inline-block;letter-spacing:.2em}
+  button{all:unset;display:inline-block;padding:14px 28px;background:tomato;color:#fff;font-size:24px;border-radius:0;text-transform:uppercase}
+  h2{font-size:60px;text-transform:uppercase} p{max-width:300px}
+  details>summary{list-style:disclosure-closed;font-size:30px}
+  i{font-style:normal;display:inline;width:auto;height:auto}
+  img,svg,canvas{max-width:50%}
+</style></head>
+<body><p>Host page with aggressive global CSS.</p>
+<script type="module">
+  import { mount } from '../src/index.js';
+  import bleach from '../packs/bleach/index.js';
+  window.animeCompanion = mount({ characters: bleach });
+</script></body></html>

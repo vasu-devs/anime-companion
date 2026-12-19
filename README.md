@@ -49,7 +49,7 @@ const companion = mount({ characters: bleach });
 companion.destroy();
 ```
 
-With Vite, webpack and other bundlers, copy `node_modules/anime-companion/packs/bleach/sprites/` into your public folder and say where it lives:
+With Vite (checked with a production build) and other bundlers, copy `node_modules/anime-companion/packs/bleach/sprites/` into your public folder and say where it lives:
 
 ```js
 mount({ characters: bleach, assetBase: '/companion-sprites/' });
@@ -145,12 +145,14 @@ The 16 included characters are generated fan-art interpretations of characters f
 ## Development
 
 ```sh
-npm test          # unit tests: attack queue, pack completeness, styles
-npm run e2e       # real Chromium: entrance, chase, greet, attack, park, sleep,
-                  # all 16 characters, reload, dialog, picker, destroy, auto.js, phone
-npm run demo      # then open http://localhost:4177/demo/
+npm test                       # unit tests: attack queue, pack completeness, styles
+npm run e2e                    # real Chromium: entrance, chase, greet, attack, park, sleep,
+                               # all 16 characters, reload, dialog, picker, destroy, auto.js,
+                               # a page with hostile global CSS, phone tap, reduced motion
+E2E_BROWSER=firefox npm run e2e   # the same checks in Firefox
+npm run demo                   # then open http://localhost:4177/demo/
 ```
 
-Screenshots from the e2e run land in `test/out/`.
+Screenshots from the e2e run land in `test/out/`. To compare the entrances with the portfolio original, set `PORTFOLIO_PUBLIC_DIR` (e2e) and `PORTFOLIO_TEST_DIR` (unit) to the portfolio's `public` and `public/test` folders.
 
 Made by Vasudev Siddh. Extracted from the companion on his portfolio.

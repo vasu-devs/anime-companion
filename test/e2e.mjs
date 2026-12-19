@@ -1,7 +1,7 @@
 // End-to-end check in a real Chromium. Serves this repo (and the portfolio, as the
 // reference) from in-process static servers, drives the demo and writes screenshots
 // to test/out/. Run: npm run e2e
-import { chromium } from 'playwright-core';
+import * as playwright from 'playwright-core';
 import http from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -28,11 +28,18 @@ const pkg = await serve(root);
 // Set PORTFOLIO_PUBLIC_DIR to the portfolio's public folder to compare with the original.
 const portfolioDir = process.env.PORTFOLIO_PUBLIC_DIR;
 const ref = portfolioDir && existsSync(portfolioDir) ? await serve(portfolioDir) : null;
-const browser = await chromium.launch({ headless: true });
+// E2E_BROWSER=firefox runs the same checks in Firefox.
+const browserName = process.env.E2E_BROWSER || 'chromium';
+const browser = await playwright[browserName].launch({ headless: true });
+console.log('browser:', browserName);
 const results = [];
+class Skip extends Error {}
 const check = async (name, fn) => {
   try { await fn(); results.push(['PASS', name]); console.log('PASS', name); }
-  catch (error) { results.push(['FAIL', name, error.message]); console.log('FAIL', name, '\n   ', error.message.split('\n')[0]); }
+  catch (error) {
+    if (error instanceof Skip) { results.push(['SKIP', name]); console.log('SKIP', name, '-', error.message); return; }
+    results.push(['FAIL', name, error.message]); console.log('FAIL', name, '\n   ', error.message.split('\n').slice(0, 6).join(' | '));
+  }
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -94,7 +101,7 @@ const frozen = () => {
   return { w: Math.round(r.width), h: Math.round(r.height), clip: cs.clipPath, bg: cs.backgroundImage === 'none' ? cs.backgroundColor : cs.backgroundImage };
 };
 await check('all three entrances match the portfolio original in size and shape', async () => {
-  if (!ref) throw new Error('set PORTFOLIO_PUBLIC_DIR to compare');
+  if (!ref) throw new Skip('set PORTFOLIO_PUBLIC_DIR to compare with the original');
   for (const [id, kind] of [['ichigo', 'gate'], ['grimmjow', 'rift'], ['uryu', 'star']]) {
     const a = await desk.newPage();
     await a.addInitScript(id => localStorage.setItem('anime-companion:character', id), id);
@@ -154,9 +161,8 @@ await check('parks in a corner, sits, then sleeps', async () => {
   await tab.waitForFunction(() => document.querySelector('.ac-companion').dataset.state === 'sit', null, { timeout: 10000 });
   const p = await state(tab);
   assert.ok(Math.abs(p.y - (1128 - 36)) < 2 && (Math.abs(p.x - 34) < 2 || Math.abs(p.x - (2024 - 34)) < 2), `at a corner (${p.x},${p.y})`);
-  await sleep(4700);
+  await tab.waitForFunction(() => document.querySelector('.ac-companion').dataset.state === 'sleep', null, { timeout: 7000 });
   const z = await state(tab);
-  assert.equal(z.state, 'sleep');
   await tab.screenshot({ path: `${out}/05-sleep.png`, clip: { x: z.x - 150, y: z.y - 120, width: 184, height: 156 } });
 });
 
@@ -271,9 +277,30 @@ await check('auto.js mounts from a single script tag; data-character is the firs
 });
 await desk.close();
 
+// ---------- a host page with aggressive global CSS ----------
+await check('looks and works the same on a page with hostile global CSS', async () => {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const { tab: t, problems: p } = await openDemo(c, '/test/hostile.html');
+  await t.waitForSelector('.ac-entrance.gate', { state: 'attached', timeout: 5000 });
+  const sizes = await t.evaluate(() => { const s = document.querySelector('.ac-sprite').getBoundingClientRect(); const g = document.querySelector('.ac-entrance').getBoundingClientRect(); return { sprite: Math.round(s.width), gateW: Math.round(g.width) }; });
+  assert.ok(sizes.sprite > 35 && sizes.sprite < 60, 'sprite size ' + sizes.sprite);
+  await sleep(1800);
+  await t.mouse.click(900, 400);
+  await t.waitForSelector('.ac-effect', { state: 'attached', timeout: 3000 });
+  await t.click('.ac-menu > summary');
+  await sleep(200);
+  await t.screenshot({ path: `${out}/12-hostile-css.png` });
+  const card = await t.evaluate(() => { const r = document.querySelector('.ac-drawer').getBoundingClientRect(); return { w: Math.round(r.width), art: parseFloat(getComputedStyle(document.querySelector('.ac-art')).width) }; });
+  assert.ok(card.w <= 340 && card.w > 300 && card.art === 140, 'picker layout ' + JSON.stringify(card));
+  const chip = await t.evaluate(() => getComputedStyle(document.querySelector('.ac-chip-name')).fontSize);
+  assert.equal(chip, '12px', 'chip label size');
+  assert.deepEqual(p, []);
+  await c.close();
+});
+
 // ---------- phone ----------
 await check('tap to attack on a touch phone viewport', async () => {
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2, ...(browserName === 'firefox' ? {} : { isMobile: true }) });
   const { tab: t, problems: p } = await openDemo(phone);
   await t.waitForSelector('.ac-companion.is-visible', { state: 'attached', timeout: 5000 });
   await sleep(1800);
@@ -297,5 +324,6 @@ await check('reduced motion hides the companion', async () => {
 await browser.close();
 pkg.server.close(); ref?.server.close();
 const failed = results.filter(r => r[0] === 'FAIL');
-console.log(`\n${results.length - failed.length}/${results.length} passed`);
+const skipped = results.filter(r => r[0] === 'SKIP').length;
+console.log(`\n${results.length - failed.length - skipped}/${results.length} passed${skipped ? `, ${skipped} skipped` : ''}`);
 if (failed.length) process.exit(1);
