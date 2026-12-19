@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>anime-companion</title>
+<style>
+  :root{--ink:#16181d;--muted:#6b7079;--line:#16181d1a;--accent:#2d4bff;--page:#fbfbf9;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--ink:#eef0f3;--muted:#9aa0aa;--line:#ffffff1f;--accent:#8fa2ff;--page:#141518;color-scheme:dark}}
+  html{scrollbar-width:none}
+  html::-webkit-scrollbar{display:none}
+  body{margin:0;min-height:100dvh;background:var(--page);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center}
+  main{width:min(720px,calc(100vw - 32px));padding:96px 0}
+  h1{font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.045em;margin:0 0 20px;font-weight:700}
+  p{margin:0 0 16px;font-size:19px;color:var(--muted);max-width:34em}
+  pre{margin:36px 0 12px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+  pre b{color:var(--accent);font-weight:600}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  button{font:inherit;font-size:15px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  dialog{border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:420px;background:var(--page);color:var(--ink)}
+  dialog::backdrop{background:#0004}
+  dialog p{font-size:16px}
+  small{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>anime-companion</h1>
+  <p>A tiny character that walks in through a gate, follows your cursor, naps in the corner and strikes wherever you click.</p>
+  <p>Move your mouse. Click anywhere. Click the character to say hi.</p>
+<pre><b>&lt;script</b> type="module"
+src="https://cdn.jsdelivr.net/npm/anime-companion/auto.js"<b>&gt;&lt;/script&gt;</b></pre>
+  <small>That one line is everything: sprites, entrance, movement, attacks and sound.</small>
+  <div class="row">
+    <button type="button" id="open">Open a dialog</button>
+    <button type="button" id="random">Random character</button>
+  </div>
+</main>
+<dialog id="dialog">
+  <p>Dialogs and the picker own the screen, so the companion steps aside and waits beside them.</p>
+  <button type="button" id="close">Close</button>
+</dialog>
+<script type="module">
+  import { mount } from '../src/index.js';
+  import bleach from '../packs/bleach/index.js';
+  const companion = window.animeCompanion = mount({ characters: bleach });
+  const dialog = document.getElementById('dialog');
+  document.getElementById('open').onclick = () => dialog.showModal();
+  document.getElementById('close').onclick = () => dialog.close();
+  document.getElementById('random').onclick = () => {
+    const others = companion.characters.filter(id => id !== companion.character);
+    companion.setCharacter(others[Math.floor(Math.random() * others.length)]);
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "name": "anime-companion",
+  "version": "0.1.0",
+  "description": "A tiny anime character that follows your cursor, walks in through a gate, greets you, naps in the corner and attacks wherever you click. One line, no framework.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./auto": "./auto.js",
+    "./auto.js": "./auto.js",
+    "./packs/bleach": "./packs/bleach/index.js",
+    "./packs/bleach/sprites/*": "./packs/bleach/sprites/*"
+  },
+  "files": [
+    "src",
+    "packs",
+    "auto.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "./auto.js"
+  ],
+  "keywords": [
+    "cursor",
+    "pet",
+    "companion",
+    "anime",
+    "sprite",
+    "web-audio",
+    "easter-egg"
+  ],
+  "license": "MIT",
+  "author": "Vasudev Siddh",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.mjs",
+    "demo": "python3 -m http.server 4177"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0"
+  }
+}
