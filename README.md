@@ -108,7 +108,7 @@ A pack is a folder of images plus a list:
 
 ```js
 export default {
-  base: new URL('./sprites/', import.meta.url).href,
+  base: '/hero-sprites/',                // URL of the folder holding the images
   characters: {
     hero: {
       name: 'Hero',
