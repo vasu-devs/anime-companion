@@ -1,6 +1,6 @@
 {
   "name": "anime-companion",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "A tiny anime character that follows your cursor, walks in through a gate, greets you, naps in the corner and attacks wherever you click. One line, no framework.",
   "type": "module",
   "main": "./src/index.js",

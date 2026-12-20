@@ -55,7 +55,7 @@ export const css = `
 @keyframes ac-step{0%,20%{translate:0 -5px;filter:drop-shadow(0 0 3px #fff)}50%,100%{translate:0 0;filter:drop-shadow(0 1px 1px #0005)}}
 
 /* Picker: a chip that opens a character card */
-.ac-menu{position:fixed;top:16px;right:16px;z-index:calc(var(--ac-z) - 2);font-family:inherit;font-size:12px;line-height:1.4;color:var(--ac-ink)}
+.ac-menu{position:fixed;top:16px;right:16px;z-index:calc(var(--ac-z) - 2);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12px;line-height:1.4;color:var(--ac-ink)}
 .ac-menu.is-inline{position:relative;top:auto;right:auto}
 .ac-menu>summary{display:flex;align-items:center;gap:6px;min-height:40px;font-size:12px;line-height:1.4;padding:0 12px 0 6px;border:1px solid var(--ac-line);border-radius:999px;background:var(--ac-page);cursor:pointer;list-style:none;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .ac-menu>summary::-webkit-details-marker{display:none}
